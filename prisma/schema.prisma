@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                            String        @id @default(cuid())
+  canva_uid                     String        @unique
+  name                          String?
+  email                         String?
+  stripe_customer_id            String?       @unique
+  subscription_tier_id          String
+  subscription_tier             Subscription? @relation("UserSubscription", fields: [subscription_tier_id], references: [id])
+  is_banned                     Boolean       @default(false)
+  subscription_granted_by_admin Boolean       @default(false)
+  granted_subscription_id       String?
+  granted_subscription          Subscription? @relation("GrantedSubscription", fields: [granted_subscription_id], references: [id])
+  texts                         Text[]
+  createdAt                     DateTime      @default(now())
+  updatedAt                     DateTime      @updatedAt
+}
+
+model Subscription {
+  id                String  @id @default(cuid())
+  name              String  @unique
+  stripe_product_id String? @unique
+  phraseLength      Int?
+  phraseCount       Int?
+  users             User[]  @relation("UserSubscription")
+  grantedUsers      User[]  @relation("GrantedSubscription")
+}
+
+model Text {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}

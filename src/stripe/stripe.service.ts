@@ -1,0 +1,323 @@
+import { Injectable, NotFoundException } from "@nestjs/common";
+import Stripe from "stripe";
+import { ConfigService } from "../config/config.service";
+import { PrismaService } from "../db/prisma.service";
+import { UsersService } from "../users/users.service";
+import { SubscriptionsService } from "../subscriptions/subscriptions.service";
+
+@Injectable()
+export class StripeService {
+  private readonly stripe: Stripe;
+
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+    private readonly usersService: UsersService,
+    private readonly subscriptionsService: SubscriptionsService,
+  ) {
+    this.stripe = new Stripe(this.configService.stripeSecretKey, {
+      apiVersion: "2023-10-16",
+    });
+  }
+
+  async createOrGetCustomer(
+    email: string | null | undefined,
+    name: string | null | undefined,
+    canvaUid: string,
+  ): Promise<Stripe.Customer> {
+    const user = await this.usersService.findByCanvaUid(canvaUid);
+    if (user?.stripe_customer_id) {
+      try {
+        const customer = await this.stripe.customers.retrieve(
+          user.stripe_customer_id,
+        );
+        if (!customer.deleted) {
+          return customer as Stripe.Customer;
+        }
+      } catch (error) {
+        // Customer doesn't exist, create a new one
+      }
+    }
+
+    const customer = await this.stripe.customers.create({
+      email: email || undefined,
+      name: name || undefined,
+      metadata: {
+        canva_uid: canvaUid,
+      },
+    });
+
+    if (user) {
+      await this.usersService.updateByCanvaUid(canvaUid, {
+        stripe_customer_id: customer.id,
+      });
+    }
+
+    return customer;
+  }
+
+  async updateCustomer(
+    customerId: string,
+    data: {
+      email?: string;
+      name?: string;
+    },
+  ): Promise<Stripe.Customer> {
+    return this.stripe.customers.update(customerId, data);
+  }
+
+  async createCheckoutSession(
+    customerId: string,
+    subscriptionId: string,
+    userId: string,
+  ): Promise<Stripe.Checkout.Session> {
+    const subscription =
+      await this.subscriptionsService.findOne(subscriptionId);
+    if (!subscription) {
+      throw new NotFoundException(
+        `Subscription with ID ${subscriptionId} not found`,
+      );
+    }
+
+    if (!subscription.stripe_product_id) {
+      throw new Error("Subscription does not have a Stripe product ID");
+    }
+
+    const prices = await this.stripe.prices.list({
+      product: subscription.stripe_product_id,
+      active: true,
+      limit: 1,
+    });
+
+    if (prices.data.length === 0) {
+      throw new Error(
+        `No active price found for product ${subscription.stripe_product_id}`,
+      );
+    }
+
+    const priceId = prices.data[0].id;
+    const adminDashboardUrl = this.configService.adminDashboardUrl;
+
+    const session = await this.stripe.checkout.sessions.create({
+      customer: customerId,
+      payment_method_types: ["card", "paypal"],
+      mode: "subscription",
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      success_url: `${adminDashboardUrl}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${adminDashboardUrl}/subscription/cancel`,
+      metadata: {
+        userId,
+        subscriptionId,
+      },
+      billing_address_collection: "auto",
+      tax_id_collection: {
+        enabled: true,
+      },
+      automatic_tax: {
+        enabled: true,
+      },
+      customer_update: {
+        name: "auto",
+        address: "auto",
+      },
+    });
+
+    return session;
+  }
+
+  async getSubscriptionStatus(customerId: string): Promise<{
+    has_subscription: boolean;
+    subscription_id?: string;
+    status?: string;
+    cancel_at_period_end?: boolean;
+    current_period_end?: string;
+    cancel_at?: string | null;
+    customer_email?: string;
+  }> {
+    const subscriptions = await this.stripe.subscriptions.list({
+      customer: customerId,
+      status: "active",
+      limit: 1,
+    });
+
+    if (subscriptions.data.length === 0) {
+      return { has_subscription: false };
+    }
+
+    const subscription = subscriptions.data[0];
+    const customer = (await this.stripe.customers.retrieve(
+      customerId,
+    )) as Stripe.Customer;
+
+    return {
+      has_subscription: true,
+      subscription_id: subscription.id,
+      status: subscription.status,
+      cancel_at_period_end: subscription.cancel_at_period_end,
+      current_period_end: new Date(
+        subscription.current_period_end * 1000,
+      ).toISOString(),
+      cancel_at: subscription.cancel_at
+        ? new Date(subscription.cancel_at * 1000).toISOString()
+        : null,
+      customer_email: customer.email || undefined,
+    };
+  }
+
+  async cancelSubscription(customerId: string): Promise<Stripe.Subscription> {
+    const subscriptions = await this.stripe.subscriptions.list({
+      customer: customerId,
+      status: "active",
+      limit: 1,
+    });
+
+    if (subscriptions.data.length === 0) {
+      throw new NotFoundException("No active subscription found");
+    }
+
+    return this.stripe.subscriptions.update(subscriptions.data[0].id, {
+      cancel_at_period_end: true,
+    });
+  }
+
+  async restoreSubscription(customerId: string): Promise<Stripe.Subscription> {
+    const subscriptions = await this.stripe.subscriptions.list({
+      customer: customerId,
+      status: "active",
+      limit: 1,
+    });
+
+    if (subscriptions.data.length === 0) {
+      throw new NotFoundException("No active subscription found");
+    }
+
+    const subscription = subscriptions.data[0];
+    if (!subscription.cancel_at_period_end) {
+      throw new Error("Subscription is not scheduled for cancellation");
+    }
+
+    return this.stripe.subscriptions.update(subscription.id, {
+      cancel_at_period_end: false,
+    });
+  }
+
+  async cancelSubscriptionImmediately(
+    customerId: string,
+  ): Promise<Stripe.Subscription> {
+    const subscriptions = await this.stripe.subscriptions.list({
+      customer: customerId,
+      status: "active",
+      limit: 1,
+    });
+
+    if (subscriptions.data.length === 0) {
+      throw new NotFoundException("No active subscription found");
+    }
+
+    return this.stripe.subscriptions.cancel(subscriptions.data[0].id);
+  }
+
+  async handleWebhookEvent(event: Stripe.Event): Promise<void> {
+    switch (event.type) {
+      case "customer.updated": {
+        const customer = event.data.object as Stripe.Customer;
+        await this.handleCustomerUpdated(customer);
+        break;
+      }
+      case "customer.subscription.created":
+      case "customer.subscription.updated": {
+        const subscription = event.data.object as Stripe.Subscription;
+        await this.handleSubscriptionCreatedOrUpdated(subscription);
+        break;
+      }
+      case "customer.subscription.deleted": {
+        const subscription = event.data.object as Stripe.Subscription;
+        await this.handleSubscriptionDeleted(subscription);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private async handleCustomerUpdated(customer: Stripe.Customer): Promise<void> {
+    if (!customer.metadata?.canva_uid) {
+      return;
+    }
+
+    const user = await this.usersService.findByCanvaUid(
+      customer.metadata.canva_uid,
+    );
+    if (!user) {
+      return;
+    }
+
+    await this.usersService.updateByCanvaUid(customer.metadata.canva_uid, {
+      email: customer.email || undefined,
+      name: customer.name || undefined,
+    });
+  }
+
+  private async handleSubscriptionCreatedOrUpdated(
+    subscription: Stripe.Subscription,
+  ): Promise<void> {
+    const customerId = subscription.customer as string;
+    const user = await this.prisma.user.findUnique({
+      where: { stripe_customer_id: customerId },
+    });
+
+    if (!user) {
+      return;
+    }
+
+    const priceId = subscription.items.data[0]?.price.id;
+    if (!priceId) {
+      return;
+    }
+
+    const price = await this.stripe.prices.retrieve(priceId);
+    const productId = price.product as string;
+
+    const dbSubscription =
+      await this.subscriptionsService.findByStripeProductId(productId);
+
+    if (dbSubscription) {
+      await this.usersService.updateByCanvaUid(user.canva_uid, {
+        subscription_tier: {
+          connect: { id: dbSubscription.id },
+        },
+      });
+    }
+  }
+
+  private async handleSubscriptionDeleted(
+    subscription: Stripe.Subscription,
+  ): Promise<void> {
+    const customerId = subscription.customer as string;
+    const user = await this.prisma.user.findUnique({
+      where: { stripe_customer_id: customerId },
+    });
+
+    if (!user) {
+      return;
+    }
+
+    const basicSubscription =
+      await this.subscriptionsService.findByName("basic");
+    if (!basicSubscription) {
+      throw new Error(
+        'Default subscription "basic" not found. Ensure subscriptions are seeded.',
+      );
+    }
+    await this.usersService.updateByCanvaUid(user.canva_uid, {
+      subscription_tier: {
+        connect: { id: basicSubscription.id },
+      },
+    });
+  }
+}

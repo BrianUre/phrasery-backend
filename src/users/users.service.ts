@@ -1,0 +1,142 @@
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../db/prisma.service";
+import { User, UserUpdateInput, UserWithSubscriptions } from "../db/types";
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(): Promise<User[]> {
+    return this.prisma.user.findMany({
+      include: {
+        subscription_tier: true,
+        granted_subscription: true,
+      },
+    });
+  }
+
+  async findOne(id: string): Promise<User | null> {
+    return this.prisma.user.findUnique({
+      where: { id },
+    });
+  }
+
+  async findByCanvaUid(canvaUid: string): Promise<User | null> {
+    return this.prisma.user.findUnique({
+      where: { canva_uid: canvaUid },
+    });
+  }
+
+  async update(id: string, data: UserUpdateInput): Promise<User> {
+    return this.prisma.user.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async updateByCanvaUid(canvaUid: string, data: UserUpdateInput): Promise<User> {
+    return this.prisma.user.update({
+      where: { canva_uid: canvaUid },
+      data,
+    });
+  }
+
+  async delete(id: string): Promise<User> {
+    return this.prisma.user.delete({
+      where: { id },
+    });
+  }
+
+  async upsertByCanvaUid(canvaUid: string): Promise<User> {
+    const basicSubscription = await this.prisma.subscription.findUnique({
+      where: { name: "basic" },
+    });
+    if (!basicSubscription) {
+      throw new NotFoundException(
+        'Default subscription "basic" not found. Ensure subscriptions are seeded.',
+      );
+    }
+    return this.prisma.user.upsert({
+      where: { canva_uid: canvaUid },
+      update: {
+        updatedAt: new Date(),
+      },
+      create: {
+        canva_uid: canvaUid,
+        subscription_tier_id: basicSubscription.id,
+      },
+    });
+  }
+
+  async findOneWithSubscriptions(id: string): Promise<UserWithSubscriptions | null> {
+    return this.prisma.user.findUnique({
+      where: { id },
+      include: {
+        subscription_tier: true,
+        granted_subscription: true,
+      },
+    });
+  }
+
+  async findByCanvaUidWithSubscriptions(
+    canvaUid: string,
+  ): Promise<UserWithSubscriptions | null> {
+    return this.prisma.user.findUnique({
+      where: { canva_uid: canvaUid },
+      include: {
+        subscription_tier: true,
+        granted_subscription: true,
+      },
+    });
+  }
+
+  async banUser(canvaUid: string): Promise<User> {
+    const user = await this.findByCanvaUid(canvaUid);
+    if (!user) {
+      throw new NotFoundException(`User with canva_uid ${canvaUid} not found`);
+    }
+
+    return this.updateByCanvaUid(canvaUid, {
+      is_banned: true,
+    });
+  }
+
+  async unbanUser(canvaUid: string): Promise<User> {
+    const user = await this.findByCanvaUid(canvaUid);
+    if (!user) {
+      throw new NotFoundException(`User with canva_uid ${canvaUid} not found`);
+    }
+
+    return this.updateByCanvaUid(canvaUid, {
+      is_banned: false,
+    });
+  }
+
+  async grantSubscription(canvaUid: string, subscriptionId: string): Promise<User> {
+    const user = await this.findByCanvaUid(canvaUid);
+    if (!user) {
+      throw new NotFoundException(`User with canva_uid ${canvaUid} not found`);
+    }
+
+    return this.updateByCanvaUid(canvaUid, {
+      subscription_granted_by_admin: true,
+      granted_subscription: {
+        connect: { id: subscriptionId },
+      },
+    });
+  }
+
+  async revokeGrantedSubscription(canvaUid: string): Promise<User> {
+    const user = await this.findByCanvaUid(canvaUid);
+    if (!user) {
+      throw new NotFoundException(`User with canva_uid ${canvaUid} not found`);
+    }
+
+    return this.updateByCanvaUid(canvaUid, {
+      subscription_granted_by_admin: false,
+      granted_subscription: {
+        disconnect: true,
+      },
+    });
+  }
+}
