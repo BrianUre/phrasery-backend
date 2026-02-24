@@ -2,8 +2,8 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import Stripe from "stripe";
 import { ConfigService } from "../config/config.service";
 import { PrismaService } from "../db/prisma.service";
-import { UsersService } from "../users/users.service";
-import { SubscriptionsService } from "../subscriptions/subscriptions.service";
+import { UsersService } from "../user/users.service";
+import { SubscriptionsService } from "../subscription/subscriptions.service";
 
 @Injectable()
 export class StripeService {

@@ -9,7 +9,7 @@ import { CanvaJwtGuard } from "./guards/canva-jwt.guard";
 import { CanvaUserDecorator } from "../common/decorators/canva-user.decorator";
 import { CanvaUser } from "./guards/canva-jwt.guard";
 
-@Controller("users")
+@Controller("user")
 @UseGuards(CanvaJwtGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}

@@ -3,11 +3,11 @@ import { ConfigModule } from "./config/config.module";
 import { DbModule } from "./db/db.module";
 import { HttpModule } from "./http/http.module";
 import { LoggerModule } from "./logger/logger.module";
-import { UsersModule } from "./users/users.module";
-import { TextsModule } from "./texts/texts.module";
-import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
+import { UsersModule } from "./user/users.module";
+import { TextsModule } from "./text/texts.module";
+import { SubscriptionsModule } from "./subscription/subscriptions.module";
 import { StripeModule } from "./stripe/stripe.module";
-import { AdminsModule } from "./admins/admins.module";
+import { AdminsModule } from "./admin/admins.module";
 import { AppController } from "./app.controller";
 
 @Module({

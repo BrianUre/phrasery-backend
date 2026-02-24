@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext } from "@nestjs/common";
-import { ClerkUser } from "../../admins/guards/clerk.guard";
+import { ClerkUser } from "../../admin/guards/clerk.guard";
 
 export const ClerkUserDecorator = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): ClerkUser => {

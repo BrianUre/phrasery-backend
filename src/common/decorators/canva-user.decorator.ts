@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext } from "@nestjs/common";
-import { CanvaUser } from "../../users/guards/canva-jwt.guard";
+import { CanvaUser } from "../../user/guards/canva-jwt.guard";
 
 export const CanvaUserDecorator = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): CanvaUser => {

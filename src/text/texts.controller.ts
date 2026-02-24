@@ -10,15 +10,15 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { TextsService } from "./texts.service";
-import { SubscriptionsService } from "../subscriptions/subscriptions.service";
-import { UsersService } from "../users/users.service";
-import { CanvaJwtGuard } from "../users/guards/canva-jwt.guard";
+import { SubscriptionsService } from "../subscription/subscriptions.service";
+import { UsersService } from "../user/users.service";
+import { CanvaJwtGuard } from "../user/guards/canva-jwt.guard";
 import { CanvaUserDecorator } from "../common/decorators/canva-user.decorator";
-import { CanvaUser } from "../users/guards/canva-jwt.guard";
+import { CanvaUser } from "../user/guards/canva-jwt.guard";
 import { CreateTextDto } from "./dto/create-text.dto";
 import { UpdateTextDto } from "./dto/update-text.dto";
 
-@Controller("texts")
+@Controller("text")
 @UseGuards(CanvaJwtGuard)
 export class TextsController {
   constructor(

@@ -12,11 +12,11 @@ import {
 import { Request } from "express";
 import { StripeService } from "./stripe.service";
 import { ConfigService } from "../config/config.service";
-import { UsersService } from "../users/users.service";
-import { SubscriptionsService } from "../subscriptions/subscriptions.service";
-import { CanvaJwtGuard } from "../users/guards/canva-jwt.guard";
+import { UsersService } from "../user/users.service";
+import { SubscriptionsService } from "../subscription/subscriptions.service";
+import { CanvaJwtGuard } from "../user/guards/canva-jwt.guard";
 import { CanvaUserDecorator } from "../common/decorators/canva-user.decorator";
-import { CanvaUser } from "../users/guards/canva-jwt.guard";
+import { CanvaUser } from "../user/guards/canva-jwt.guard";
 import Stripe from "stripe";
 
 @Controller("stripe")

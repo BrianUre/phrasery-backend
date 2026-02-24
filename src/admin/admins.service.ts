@@ -3,7 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { UsersService } from "../users/users.service";
+import { UsersService } from "../user/users.service";
 import { StripeService } from "../stripe/stripe.service";
 import { PrismaService } from "../db/prisma.service";
 
