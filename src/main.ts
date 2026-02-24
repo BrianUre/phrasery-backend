@@ -4,6 +4,33 @@ import { Request, Response, NextFunction } from "express";
 import { AppModule } from "./app.module";
 import { ConfigService } from "./config/config.service";
 
+const ROUTE_COLORS: Record<string, string> = {
+  "/api/user": "\x1b[34m",      // Blue
+  "/api/admin": "\x1b[32m",     // Green
+  "/api/stripe": "\x1b[33m",    // Yellow
+  "/api/text": "\x1b[35m",      // Magenta
+  "/api/subscription": "\x1b[36m", // Cyan
+};
+const RESET = "\x1b[0m";
+const DEFAULT_COLOR = "\x1b[37m"; // White
+
+function getRouteColor(url: string): string {
+  for (const [route, color] of Object.entries(ROUTE_COLORS)) {
+    if (url.startsWith(route)) {
+      return color;
+    }
+  }
+  return DEFAULT_COLOR;
+}
+
+function getStatusColor(statusCode: number): string {
+  if (statusCode >= 500) return "\x1b[31m"; // Red
+  if (statusCode >= 400) return "\x1b[33m"; // Yellow
+  if (statusCode >= 300) return "\x1b[36m"; // Cyan
+  if (statusCode >= 200) return "\x1b[32m"; // Green
+  return DEFAULT_COLOR;
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
@@ -22,7 +49,11 @@ async function bootstrap() {
     res.on("finish", () => {
       const { statusCode } = res;
       const duration = Date.now() - start;
-      logger.log(`${method} ${originalUrl} ${statusCode} - ${duration}ms`);
+      const routeColor = getRouteColor(originalUrl);
+      const statusColor = getStatusColor(statusCode);
+      logger.log(
+        `${routeColor}${method} ${originalUrl}${RESET} ${statusColor}${statusCode}${RESET} - ${duration}ms`,
+      );
     });
 
     next();
