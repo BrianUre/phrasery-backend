@@ -64,7 +64,7 @@ export class StripeController {
     return { received: true };
   }
 
-  @Post("create-checkout-session")
+  @Post("create-plus-checkout-session")
   @UseGuards(CanvaJwtGuard)
   async createCheckoutSession(@CanvaUserDecorator() canvaUser: CanvaUser) {
     const user = await this.usersService.findByCanvaUid(canvaUser.userId);
