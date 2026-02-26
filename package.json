@@ -27,7 +27,7 @@
     "prisma:studio": "prisma studio",
     "db:start": "./scripts/start-db.sh",
     "db:stop": "./scripts/stop-db.sh",
-    "webhook-proxy": "stripe listen --forward-to http://localhost:3000/api/stripe/webhook --skip-verify"
+    "webhook-proxy": "dotenv -e .env -- sh -c 'export STRIPE_API_KEY=\"$STRIPE_SECRET_KEY\" && stripe listen --forward-to http://localhost:3010/api/stripe/webhook --skip-verify'"
   },
   "dependencies": {
     "@clerk/clerk-sdk-node": "^5.1.6",
@@ -68,7 +68,8 @@
     "ts-jest": "^29.1.0",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.3.2"
+    "typescript": "^5.3.2",
+    "dotenv-cli": "^7.4.2"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
