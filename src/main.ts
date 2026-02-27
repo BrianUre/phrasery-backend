@@ -1,3 +1,5 @@
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe, Logger } from "@nestjs/common";
 import { Request, Response, NextFunction } from "express";
@@ -32,9 +34,26 @@ function getStatusColor(statusCode: number): string {
 }
 
 async function bootstrap() {
+  const useSsl =
+    process.env.SSL === "true" &&
+    process.env.SSL_CERT &&
+    process.env.SSL_PRIV_KEY;
+
+  const httpsOptions = useSsl
+    ? {
+        key: readFileSync(
+          resolve(process.cwd(), process.env.SSL_PRIV_KEY as string),
+        ),
+        cert: readFileSync(
+          resolve(process.cwd(), process.env.SSL_CERT as string),
+        ),
+      }
+    : undefined;
+
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
     logger: ["log", "error", "warn", "debug", "verbose"],
+    ...(httpsOptions && { httpsOptions }),
   });
 
   const configService = app.get(ConfigService);
@@ -75,7 +94,8 @@ async function bootstrap() {
   const port = configService.port;
   await app.listen(port);
 
-  logger.log(`Phrasery backend is running on: http://localhost:${port}`);
+  const protocol = configService.ssl ? "https" : "http";
+  logger.log(`Phrasery backend is running on: ${protocol}://localhost:${port}`);
 }
 
 bootstrap();

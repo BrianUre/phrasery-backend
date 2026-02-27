@@ -54,6 +54,18 @@ export class ConfigService {
     );
   }
 
+  get ssl(): boolean {
+    return this.nestConfigService.get<string>("SSL") === "true";
+  }
+
+  get sslCertPath(): string | undefined {
+    return this.nestConfigService.get<string>("SSL_CERT") || undefined;
+  }
+
+  get sslKeyPath(): string | undefined {
+    return this.nestConfigService.get<string>("SSL_PRIV_KEY") || undefined;
+  }
+
   private validateRequiredEnvVars(): void {
     const requiredVars = [
       "DATABASE_URL",
