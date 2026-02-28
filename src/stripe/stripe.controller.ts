@@ -8,6 +8,7 @@ import {
   Req,
   BadRequestException,
   NotFoundException,
+  Query,
 } from "@nestjs/common";
 import { Request } from "express";
 import { StripeService } from "./stripe.service";
@@ -62,6 +63,13 @@ export class StripeController {
     await this.stripeService.handleWebhookEvent(event);
 
     return { received: true };
+  }
+
+  @Get("checkout-session")
+  async getCheckoutSession(@Query("session_id") sessionId: string) {
+    const session = await this.stripeService.getCheckoutSession(sessionId);
+    console.log(session);
+    return session;
   }
 
   @Post("create-plus-checkout-session")

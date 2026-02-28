@@ -66,6 +66,12 @@ export class StripeService {
     return this.stripe.customers.update(customerId, data);
   }
 
+  async getCheckoutSession(
+    sessionId: string,
+  ): Promise<Stripe.Checkout.Session> {
+    return this.stripe.checkout.sessions.retrieve(sessionId);
+  }
+
   async createCheckoutSession(
     customerId: string,
     subscriptionId: string,
@@ -108,8 +114,8 @@ export class StripeService {
           quantity: 1,
         },
       ],
-      success_url: `${adminDashboardUrl}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${adminDashboardUrl}/subscription/cancel`,
+      success_url: `${adminDashboardUrl}/phrasery/stripe/subscription/confirmation?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${adminDashboardUrl}/phrasery/stripe/subscription/cancellation`,
       metadata: {
         userId,
         subscriptionId,
