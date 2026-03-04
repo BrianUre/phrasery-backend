@@ -233,6 +233,42 @@ export class StripeService {
     return this.stripe.subscriptions.cancel(subscriptions.data[0].id);
   }
 
+  async getGrantedSubscriptionData(userId: string): Promise<{
+    product_name: string | null;
+    customer_email: string | null;
+  }> {
+    const user = await this.usersService.findByCanvaUidWithSubscriptions(userId);
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (!user.subscription_granted_by_admin || !user.granted_subscription) {
+      throw new NotFoundException("No granted subscription found");
+    }
+
+    const name = user.granted_subscription.name;
+    const product_name = name
+      ? name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
+      : null;
+
+    return {
+      product_name,
+      customer_email: user.email ?? null,
+    };
+  }
+
+  async cancelGrantedSubscription(userId: string): Promise<void> {
+    const user = await this.usersService.findByCanvaUidWithSubscriptions(userId);
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+    if (!user.subscription_granted_by_admin || !user.granted_subscription) {
+      throw new NotFoundException("No granted subscription found");
+    }
+    await this.usersService.revokeGrantedSubscription(userId);
+  }
+
   async handleWebhookEvent(event: Stripe.Event): Promise<void> {
     switch (event.type) {
       case "customer.updated": {

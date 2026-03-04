@@ -154,17 +154,22 @@ export class StripeController {
   @Get("manage-subscription-url")
   @UseGuards(CanvaJwtGuard)
   async getManageSubscriptionUrl(@CanvaUserDecorator() canvaUser: CanvaUser) {
-    const user = await this.usersService.findByCanvaUid(canvaUser.userId);
+    const user = await this.usersService.findByCanvaUidWithSubscriptions(
+      canvaUser.userId,
+    );
 
-    if (!user || !user.stripe_customer_id) {
-      throw new NotFoundException("No subscription found");
+    if (!user) {
+      throw new NotFoundException("User not found");
     }
 
     const adminDashboardUrl = this.configService.adminDashboardUrl;
+    const baseUrl = `${adminDashboardUrl}/phrasery/stripe/subscription`;
 
-    return {
-      redirectUrl: `${adminDashboardUrl}/phrasery/stripe/subscription/manage`,
-    };
+    if (user.subscription_granted_by_admin && user.granted_subscription) {
+      return { redirectUrl: `${baseUrl}/manage-granted` };
+    }
+
+    return { redirectUrl: `${baseUrl}/manage` };
   }
 
   @Get("subscription-management")
@@ -184,5 +189,20 @@ export class StripeController {
     return this.stripeService.getSubscriptionManagementData(
       user.stripe_customer_id,
     );
+  }
+
+  @Get("granted-subscription-management")
+  @UseGuards(CanvaJwtGuard)
+  async getGrantedSubscriptionManagementData(
+    @CanvaUserDecorator() canvaUser: CanvaUser,
+  ) {
+    return this.stripeService.getGrantedSubscriptionData(canvaUser.userId);
+  }
+
+  @Post("cancel-granted-subscription")
+  @UseGuards(CanvaJwtGuard)
+  async cancelGrantedSubscription(@CanvaUserDecorator() canvaUser: CanvaUser) {
+    await this.stripeService.cancelGrantedSubscription(canvaUser.userId);
+    return { message: "Granted subscription cancelled successfully" };
   }
 }
