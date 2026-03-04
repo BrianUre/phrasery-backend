@@ -137,7 +137,6 @@ export class StripeService {
   }
 
   async getSubscriptionManagementData(customerId: string): Promise<{
-    has_subscription: boolean;
     product_name: string | null;
     customer_email: string | null;
     current_period_end: number | null;
@@ -174,7 +173,6 @@ export class StripeService {
     }
 
     return {
-      has_subscription: true,
       product_name,
       customer_email: customer.email ?? null,
       current_period_end: subscription.current_period_end,
