@@ -81,8 +81,7 @@ export class StripeController {
       throw new NotFoundException("User not found");
     }
 
-    const plusSubscription =
-      await this.subscriptionsService.findByName("plus");
+    const plusSubscription = await this.subscriptionsService.findByName("plus");
     if (!plusSubscription) {
       throw new NotFoundException("Plus subscription not found");
     }
@@ -100,30 +99,6 @@ export class StripeController {
     );
 
     return { url: session.url };
-  }
-
-  @Get("subscription-status")
-  @UseGuards(CanvaJwtGuard)
-  async getSubscriptionStatus(@CanvaUserDecorator() canvaUser: CanvaUser) {
-    const user = await this.usersService.findByCanvaUid(canvaUser.userId);
-
-    if (!user || !user.stripe_customer_id) {
-      return {
-        status: true,
-        code: 200,
-        data: { has_subscription: false },
-      };
-    }
-
-    const status = await this.stripeService.getSubscriptionStatus(
-      user.stripe_customer_id,
-    );
-
-    return {
-      status: true,
-      code: 200,
-      data: status,
-    };
   }
 
   @Post("cancel-subscription")
@@ -188,7 +163,26 @@ export class StripeController {
     const adminDashboardUrl = this.configService.adminDashboardUrl;
 
     return {
-      redirectUrl: `${adminDashboardUrl}/subscription/manage?user_id=${user.id}`,
+      redirectUrl: `${adminDashboardUrl}/phrasery/stripe/subscription/manage`,
     };
+  }
+
+  @Get("subscription-management")
+  @UseGuards(CanvaJwtGuard)
+  async getSubscriptionManagementData(
+    @CanvaUserDecorator() canvaUser: CanvaUser,
+  ) {
+    const user = await this.usersService.findByCanvaUid(canvaUser.userId);
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+    if (!user.stripe_customer_id) {
+      throw new NotFoundException("No subscription found");
+    }
+
+    return this.stripeService.getSubscriptionManagementData(
+      user.stripe_customer_id,
+    );
   }
 }

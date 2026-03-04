@@ -136,14 +136,12 @@ export class StripeService {
     return session;
   }
 
-  async getSubscriptionStatus(customerId: string): Promise<{
+  async getSubscriptionManagementData(customerId: string): Promise<{
     has_subscription: boolean;
-    subscription_id?: string;
-    status?: string;
-    cancel_at_period_end?: boolean;
-    current_period_end?: string;
-    cancel_at?: string | null;
-    customer_email?: string;
+    product_name: string | null;
+    customer_email: string | null;
+    current_period_end: number | null;
+    cancel_at_period_end: boolean;
   }> {
     const subscriptions = await this.stripe.subscriptions.list({
       customer: customerId,
@@ -152,7 +150,13 @@ export class StripeService {
     });
 
     if (subscriptions.data.length === 0) {
-      return { has_subscription: false };
+      return {
+        has_subscription: false,
+        product_name: null,
+        customer_email: null,
+        current_period_end: null,
+        cancel_at_period_end: false,
+      };
     }
 
     const subscription = subscriptions.data[0];
@@ -160,18 +164,27 @@ export class StripeService {
       customerId,
     )) as Stripe.Customer;
 
+    let product_name: string | null = null;
+    const productId =
+      typeof subscription.items.data[0]?.price.product === "string"
+        ? subscription.items.data[0].price.product
+        : subscription.items.data[0]?.price.product?.id;
+    if (productId) {
+      const dbSubscription =
+        await this.subscriptionsService.findByStripeProductId(productId);
+      if (dbSubscription?.name) {
+        product_name =
+          dbSubscription.name.charAt(0).toUpperCase() +
+          dbSubscription.name.slice(1).toLowerCase();
+      }
+    }
+
     return {
       has_subscription: true,
-      subscription_id: subscription.id,
-      status: subscription.status,
-      cancel_at_period_end: subscription.cancel_at_period_end,
-      current_period_end: new Date(
-        subscription.current_period_end * 1000,
-      ).toISOString(),
-      cancel_at: subscription.cancel_at
-        ? new Date(subscription.cancel_at * 1000).toISOString()
-        : null,
-      customer_email: customer.email || undefined,
+      product_name,
+      customer_email: customer.email ?? null,
+      current_period_end: subscription.current_period_end,
+      cancel_at_period_end: subscription.cancel_at_period_end ?? false,
     };
   }
 
