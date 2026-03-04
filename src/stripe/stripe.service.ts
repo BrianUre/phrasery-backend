@@ -150,13 +150,7 @@ export class StripeService {
     });
 
     if (subscriptions.data.length === 0) {
-      return {
-        has_subscription: false,
-        product_name: null,
-        customer_email: null,
-        current_period_end: null,
-        cancel_at_period_end: false,
-      };
+      throw new NotFoundException("No active subscription found");
     }
 
     const subscription = subscriptions.data[0];
