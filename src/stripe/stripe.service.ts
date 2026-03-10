@@ -120,7 +120,7 @@ export class StripeService {
         userId,
         subscriptionId,
       },
-      billing_address_collection: "auto",
+      billing_address_collection: "required",
       tax_id_collection: {
         enabled: true,
       },
