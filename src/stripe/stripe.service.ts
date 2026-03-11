@@ -92,6 +92,7 @@ export class StripeService {
     const prices = await this.stripe.prices.list({
       product: subscription.stripe_product_id,
       active: true,
+      type: "recurring",
       limit: 1,
     });
 
