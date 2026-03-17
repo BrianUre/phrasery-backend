@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../db/prisma.service";
+import { ConfigService } from "../config/config.service";
 import { User, UserUpdateInput, UserWithSubscriptions } from "../db/types";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
   async findAll(): Promise<User[]> {
     return this.prisma.user.findMany({
@@ -124,6 +128,31 @@ export class UsersService {
         connect: { id: subscriptionId },
       },
     });
+  }
+
+  async generateDatevNumberForUser(canvaUid: string): Promise<number> {
+    const rangeStart = this.configService.datevRangeStart;
+    const rangeEnd = this.configService.datevRangeEnd;
+
+    const lastUser = await this.prisma.user.findFirst({
+      where: { datev_number: { not: null } },
+      orderBy: { datev_number: "desc" },
+    });
+
+    const nextNumber = (lastUser?.datev_number ?? rangeStart - 1) + 1;
+
+    if (nextNumber > rangeEnd) {
+      throw new Error(
+        `DATEV debtor number range exhausted (${rangeStart}–${rangeEnd})`,
+      );
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { canva_uid: canvaUid },
+      data: { datev_number: nextNumber },
+    });
+
+    return updated.datev_number!;
   }
 
   async revokeGrantedSubscription(canvaUid: string): Promise<User> {

@@ -36,11 +36,19 @@ export class StripeService {
       }
     }
 
+    const datevNumber =
+      await this.usersService.generateDatevNumberForUser(canvaUid);
+
     const customer = await this.stripe.customers.create({
       email: email || undefined,
       name: name || undefined,
       metadata: {
         canva_uid: canvaUid,
+      },
+      invoice_settings: {
+        custom_fields: [
+          { name: "Kundennummer", value: String(datevNumber) },
+        ],
       },
     });
 
