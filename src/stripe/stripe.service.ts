@@ -26,16 +26,13 @@ export class StripeService {
     canvaUid: string,
   ): Promise<Stripe.Customer> {
     const user = await this.usersService.findByCanvaUid(canvaUid);
+
     if (user?.stripe_customer_id) {
-      try {
-        const customer = await this.stripe.customers.retrieve(
-          user.stripe_customer_id,
-        );
-        if (!customer.deleted) {
-          return customer as Stripe.Customer;
-        }
-      } catch (error) {
-        // Customer doesn't exist, create a new one
+      const customer = await this.stripe.customers.retrieve(
+        user.stripe_customer_id,
+      );
+      if (!customer.deleted) {
+        return customer;
       }
     }
 
@@ -238,7 +235,8 @@ export class StripeService {
     product_name: string | null;
     customer_email: string | null;
   }> {
-    const user = await this.usersService.findByCanvaUidWithSubscriptions(userId);
+    const user =
+      await this.usersService.findByCanvaUidWithSubscriptions(userId);
 
     if (!user) {
       throw new NotFoundException("User not found");
@@ -260,7 +258,8 @@ export class StripeService {
   }
 
   async cancelGrantedSubscription(userId: string): Promise<void> {
-    const user = await this.usersService.findByCanvaUidWithSubscriptions(userId);
+    const user =
+      await this.usersService.findByCanvaUidWithSubscriptions(userId);
     if (!user) {
       throw new NotFoundException("User not found");
     }
@@ -293,7 +292,9 @@ export class StripeService {
     }
   }
 
-  private async handleCustomerUpdated(customer: Stripe.Customer): Promise<void> {
+  private async handleCustomerUpdated(
+    customer: Stripe.Customer,
+  ): Promise<void> {
     if (!customer.metadata?.canva_uid) {
       return;
     }
