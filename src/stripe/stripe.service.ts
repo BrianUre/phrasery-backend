@@ -47,7 +47,7 @@ export class StripeService {
       },
       invoice_settings: {
         custom_fields: [
-          { name: "Kundennummer", value: String(datevNumber) },
+          { name: "Customer number", value: String(datevNumber) },
         ],
       },
     });
@@ -111,6 +111,7 @@ export class StripeService {
     const adminDashboardUrl = this.configService.adminDashboardUrl;
 
     const session = await this.stripe.checkout.sessions.create({
+      allow_promotion_codes: true,
       customer: customerId,
       payment_method_types: ["card", "paypal"],
       mode: "subscription",
