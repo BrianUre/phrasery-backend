@@ -54,6 +54,18 @@ export class ConfigService {
     );
   }
 
+  get resendApiKey(): string {
+    return this.nestConfigService.get<string>("RESEND_API_KEY") || "";
+  }
+
+  get contactEmail(): string {
+    return this.nestConfigService.get<string>("CONTACT_EMAIL") || "";
+  }
+
+  get resendFromEmail(): string {
+    return this.nestConfigService.get<string>("RESEND_FROM_EMAIL") || "";
+  }
+
   get ssl(): boolean {
     return this.nestConfigService.get<string>("SSL") === "true";
   }
