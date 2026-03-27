@@ -8,6 +8,7 @@ CREATE TABLE "User" (
     "datev_number" INTEGER,
     "subscription_tier_id" TEXT NOT NULL,
     "is_banned" BOOLEAN NOT NULL DEFAULT false,
+    "is_disconnected" BOOLEAN NOT NULL DEFAULT false,
     "subscription_granted_by_admin" BOOLEAN NOT NULL DEFAULT false,
     "granted_subscription_id" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

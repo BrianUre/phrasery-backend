@@ -64,11 +64,34 @@ export class UsersService {
       where: { canva_uid: canvaUid },
       update: {
         updatedAt: new Date(),
+        is_disconnected: false,
       },
       create: {
         canva_uid: canvaUid,
         subscription_tier_id: basicSubscription.id,
       },
+    });
+  }
+
+  async hasActiveStripeSubscription(canvaUid: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { canva_uid: canvaUid },
+      include: { subscription_tier: true },
+    });
+    if (!user || !user.subscription_tier) return false;
+    return user.subscription_tier.name !== "basic";
+  }
+
+  async markAsDisconnected(canvaUid: string): Promise<User> {
+    return this.prisma.user.update({
+      where: { canva_uid: canvaUid },
+      data: { is_disconnected: true },
+    });
+  }
+
+  async deleteByCanvaUid(canvaUid: string): Promise<User> {
+    return this.prisma.user.delete({
+      where: { canva_uid: canvaUid },
     });
   }
 

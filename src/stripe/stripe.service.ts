@@ -377,5 +377,10 @@ export class StripeService {
         connect: { id: basicSubscription.id },
       },
     });
+
+    // If user disconnected from Canva, delete them now that subscription ended
+    if (user.is_disconnected) {
+      await this.usersService.deleteByCanvaUid(user.canva_uid);
+    }
   }
 }

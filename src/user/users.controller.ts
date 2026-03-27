@@ -14,6 +14,23 @@ import { CanvaUser } from "./guards/canva-jwt.guard";
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Post("webhook/disconnect")
+  async handleDisconnect(@CanvaUserDecorator() canvaUser: CanvaUser) {
+    const user = await this.usersService.findByCanvaUid(canvaUser.userId);
+    if (!user) {
+      return { type: "SUCCESS" };
+    }
+
+    const hasActiveSub = await this.usersService.hasActiveStripeSubscription(canvaUser.userId);
+    if (hasActiveSub) {
+      await this.usersService.markAsDisconnected(canvaUser.userId);
+    } else {
+      await this.usersService.deleteByCanvaUid(canvaUser.userId);
+    }
+
+    return { type: "SUCCESS" };
+  }
+
   @Post("login")
   async login(@CanvaUserDecorator() canvaUser: CanvaUser) {
     const user = await this.usersService.upsertByCanvaUid(canvaUser.userId);
