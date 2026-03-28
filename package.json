@@ -28,7 +28,7 @@
     "prisma:studio": "prisma studio",
     "db:start": "./scripts/start-db.sh",
     "db:stop": "./scripts/stop-db.sh",
-    "db:tunnel:prod": "scalingo --app phrasery-backend-prod db-tunnel DATABASE_URL",
+    "db:tunnel:prod": "scalingo --app phrasebox-backend db-tunnel DATABASE_URL",
     "db:tunnel:dev": "scalingo --app phrasery-backend-dev db-tunnel DATABASE_URL",
     "webhook-proxy": "dotenv -e .env -- sh -c 'export STRIPE_API_KEY=\"$STRIPE_SECRET_KEY\" && stripe listen --forward-to http://localhost:3010/api/stripe/webhook --skip-verify'",
     "webhook-proxy:https": "dotenv -e .env -- sh -c 'export STRIPE_API_KEY=\"$STRIPE_SECRET_KEY\" && NODE_ENV=development ENVIRONMENT=DEV SSL=true SSL_CERT=./certs/cert.pem SSL_PRIV_KEY=./certs/key.pem stripe listen --forward-to https://localhost:3010/api/stripe/webhook --skip-verify'"
