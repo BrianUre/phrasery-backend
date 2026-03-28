@@ -54,6 +54,18 @@ export class ConfigService {
     );
   }
 
+  get resendApiKey(): string {
+    return this.nestConfigService.get<string>("RESEND_API_KEY") || "";
+  }
+
+  get contactEmail(): string {
+    return this.nestConfigService.get<string>("CONTACT_EMAIL") || "";
+  }
+
+  get resendFromEmail(): string {
+    return this.nestConfigService.get<string>("RESEND_FROM_EMAIL") || "";
+  }
+
   get ssl(): boolean {
     return this.nestConfigService.get<string>("SSL") === "true";
   }
@@ -64,6 +76,20 @@ export class ConfigService {
 
   get sslKeyPath(): string | undefined {
     return this.nestConfigService.get<string>("SSL_PRIV_KEY") || undefined;
+  }
+
+  /**
+   * IMPORTANT! PLEASE READ!
+   * DATEV debtor numbers (Debitorennummern) must be unique across all Kreavisia apps
+   * sharing the same DATEV Mandant. The full range is 10000–69999. Each app owns a fixed sub-range to
+   * guarantee no overlaps without cross-database coordination.
+   */
+  get datevRangeStart(): number {
+    return 10000;
+  }
+
+  get datevRangeEnd(): number {
+    return 19999;
   }
 
   private validateRequiredEnvVars(): void {

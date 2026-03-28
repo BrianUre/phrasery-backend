@@ -28,6 +28,8 @@
     "prisma:studio": "prisma studio",
     "db:start": "./scripts/start-db.sh",
     "db:stop": "./scripts/stop-db.sh",
+    "db:tunnel:prod": "scalingo --app phrasery-backend-prod db-tunnel DATABASE_URL",
+    "db:tunnel:dev": "scalingo --app phrasery-backend-dev db-tunnel DATABASE_URL",
     "webhook-proxy": "dotenv -e .env -- sh -c 'export STRIPE_API_KEY=\"$STRIPE_SECRET_KEY\" && stripe listen --forward-to http://localhost:3010/api/stripe/webhook --skip-verify'",
     "webhook-proxy:https": "dotenv -e .env -- sh -c 'export STRIPE_API_KEY=\"$STRIPE_SECRET_KEY\" && NODE_ENV=development ENVIRONMENT=DEV SSL=true SSL_CERT=./certs/cert.pem SSL_PRIV_KEY=./certs/key.pem stripe listen --forward-to https://localhost:3010/api/stripe/webhook --skip-verify'"
   },
@@ -45,6 +47,7 @@
     "jsonwebtoken": "^9.0.2",
     "jwks-rsa": "^3.1.0",
     "reflect-metadata": "^0.1.13",
+    "resend": "^6.9.4",
     "rxjs": "^7.8.1",
     "stripe": "^14.9.0"
   },
@@ -54,24 +57,24 @@
     "@nestjs/testing": "^10.0.0",
     "@types/debug": "^4.1.12",
     "@types/express": "^4.17.17",
+    "@types/jest": "^29.5.0",
     "@types/jsonwebtoken": "^9.0.5",
     "@types/node": "^20.10.5",
     "@typescript-eslint/eslint-plugin": "^6.13.1",
     "@typescript-eslint/parser": "^6.13.1",
-    "@types/jest": "^29.5.0",
+    "dotenv-cli": "^7.4.2",
     "eslint": "^8.54.0",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.1",
+    "jest": "^29.7.0",
     "prettier": "^3.1.0",
     "prisma": "^5.7.1",
     "source-map-support": "^0.5.21",
-    "ts-loader": "^9.5.1",
-    "jest": "^29.7.0",
     "ts-jest": "^29.1.0",
+    "ts-loader": "^9.5.1",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.3.2",
-    "dotenv-cli": "^7.4.2"
+    "typescript": "^5.3.2"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

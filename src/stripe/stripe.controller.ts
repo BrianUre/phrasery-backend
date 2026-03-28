@@ -81,6 +81,15 @@ export class StripeController {
       throw new NotFoundException("User not found");
     }
 
+    const effectiveSubscription =
+      await this.subscriptionsService.getUserEffectiveSubscription(user.id);
+    if (effectiveSubscription.name !== "basic") {
+      const adminDashboardUrl = this.configService.adminDashboardUrl;
+      return {
+        url: `${adminDashboardUrl}/phrasery/stripe/subscription/already-subscribed`,
+      };
+    }
+
     const plusSubscription = await this.subscriptionsService.findByName("plus");
     if (!plusSubscription) {
       throw new NotFoundException("Plus subscription not found");

@@ -26,24 +26,29 @@ export class StripeService {
     canvaUid: string,
   ): Promise<Stripe.Customer> {
     const user = await this.usersService.findByCanvaUid(canvaUid);
+
     if (user?.stripe_customer_id) {
-      try {
-        const customer = await this.stripe.customers.retrieve(
-          user.stripe_customer_id,
-        );
-        if (!customer.deleted) {
-          return customer as Stripe.Customer;
-        }
-      } catch (error) {
-        // Customer doesn't exist, create a new one
+      const customer = await this.stripe.customers.retrieve(
+        user.stripe_customer_id,
+      );
+      if (!customer.deleted) {
+        return customer;
       }
     }
+
+    const datevNumber =
+      await this.usersService.generateDatevNumberForUser(canvaUid);
 
     const customer = await this.stripe.customers.create({
       email: email || undefined,
       name: name || undefined,
       metadata: {
         canva_uid: canvaUid,
+      },
+      invoice_settings: {
+        custom_fields: [
+          { name: "Customer number", value: String(datevNumber) },
+        ],
       },
     });
 
@@ -92,6 +97,7 @@ export class StripeService {
     const prices = await this.stripe.prices.list({
       product: subscription.stripe_product_id,
       active: true,
+      type: "recurring",
       limit: 1,
     });
 
@@ -105,6 +111,7 @@ export class StripeService {
     const adminDashboardUrl = this.configService.adminDashboardUrl;
 
     const session = await this.stripe.checkout.sessions.create({
+      allow_promotion_codes: true,
       customer: customerId,
       payment_method_types: ["card", "paypal"],
       mode: "subscription",
@@ -120,7 +127,7 @@ export class StripeService {
         userId,
         subscriptionId,
       },
-      billing_address_collection: "auto",
+      billing_address_collection: "required",
       tax_id_collection: {
         enabled: true,
       },
@@ -237,7 +244,8 @@ export class StripeService {
     product_name: string | null;
     customer_email: string | null;
   }> {
-    const user = await this.usersService.findByCanvaUidWithSubscriptions(userId);
+    const user =
+      await this.usersService.findByCanvaUidWithSubscriptions(userId);
 
     if (!user) {
       throw new NotFoundException("User not found");
@@ -259,7 +267,8 @@ export class StripeService {
   }
 
   async cancelGrantedSubscription(userId: string): Promise<void> {
-    const user = await this.usersService.findByCanvaUidWithSubscriptions(userId);
+    const user =
+      await this.usersService.findByCanvaUidWithSubscriptions(userId);
     if (!user) {
       throw new NotFoundException("User not found");
     }
@@ -292,7 +301,9 @@ export class StripeService {
     }
   }
 
-  private async handleCustomerUpdated(customer: Stripe.Customer): Promise<void> {
+  private async handleCustomerUpdated(
+    customer: Stripe.Customer,
+  ): Promise<void> {
     if (!customer.metadata?.canva_uid) {
       return;
     }
@@ -366,5 +377,10 @@ export class StripeService {
         connect: { id: basicSubscription.id },
       },
     });
+
+    // If user disconnected from Canva, delete them now that subscription ended
+    if (user.is_disconnected) {
+      await this.usersService.deleteByCanvaUid(user.canva_uid);
+    }
   }
 }

@@ -13,9 +13,11 @@ model User {
   name                          String?
   email                         String?
   stripe_customer_id            String?       @unique
+  datev_number                  Int?          @unique
   subscription_tier_id          String
   subscription_tier             Subscription? @relation("UserSubscription", fields: [subscription_tier_id], references: [id])
   is_banned                     Boolean       @default(false)
+  is_disconnected               Boolean       @default(false)
   subscription_granted_by_admin Boolean       @default(false)
   granted_subscription_id       String?
   granted_subscription          Subscription? @relation("GrantedSubscription", fields: [granted_subscription_id], references: [id])

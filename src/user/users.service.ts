@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../db/prisma.service";
+import { ConfigService } from "../config/config.service";
 import { User, UserUpdateInput, UserWithSubscriptions } from "../db/types";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
   async findAll(): Promise<User[]> {
     return this.prisma.user.findMany({
@@ -60,11 +64,34 @@ export class UsersService {
       where: { canva_uid: canvaUid },
       update: {
         updatedAt: new Date(),
+        is_disconnected: false,
       },
       create: {
         canva_uid: canvaUid,
         subscription_tier_id: basicSubscription.id,
       },
+    });
+  }
+
+  async hasActiveStripeSubscription(canvaUid: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { canva_uid: canvaUid },
+      include: { subscription_tier: true },
+    });
+    if (!user || !user.subscription_tier) return false;
+    return user.subscription_tier.name !== "basic";
+  }
+
+  async markAsDisconnected(canvaUid: string): Promise<User> {
+    return this.prisma.user.update({
+      where: { canva_uid: canvaUid },
+      data: { is_disconnected: true },
+    });
+  }
+
+  async deleteByCanvaUid(canvaUid: string): Promise<User> {
+    return this.prisma.user.delete({
+      where: { canva_uid: canvaUid },
     });
   }
 
@@ -124,6 +151,31 @@ export class UsersService {
         connect: { id: subscriptionId },
       },
     });
+  }
+
+  async generateDatevNumberForUser(canvaUid: string): Promise<number> {
+    const rangeStart = this.configService.datevRangeStart;
+    const rangeEnd = this.configService.datevRangeEnd;
+
+    const lastUser = await this.prisma.user.findFirst({
+      where: { datev_number: { not: null } },
+      orderBy: { datev_number: "desc" },
+    });
+
+    const nextNumber = (lastUser?.datev_number ?? rangeStart - 1) + 1;
+
+    if (nextNumber > rangeEnd) {
+      throw new Error(
+        `DATEV debtor number range exhausted (${rangeStart}–${rangeEnd})`,
+      );
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { canva_uid: canvaUid },
+      data: { datev_number: nextNumber },
+    });
+
+    return updated.datev_number!;
   }
 
   async revokeGrantedSubscription(canvaUid: string): Promise<User> {

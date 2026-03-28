@@ -8,6 +8,7 @@ import { TextsModule } from "./text/texts.module";
 import { SubscriptionsModule } from "./subscription/subscriptions.module";
 import { StripeModule } from "./stripe/stripe.module";
 import { AdminsModule } from "./admin/admins.module";
+import { ContactModule } from "./contact/contact.module";
 import { AppController } from "./app.controller";
 
 @Module({
@@ -21,6 +22,7 @@ import { AppController } from "./app.controller";
     SubscriptionsModule,
     StripeModule,
     AdminsModule,
+    ContactModule,
   ],
   controllers: [AppController],
 })

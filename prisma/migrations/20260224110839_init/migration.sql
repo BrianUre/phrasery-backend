@@ -5,8 +5,10 @@ CREATE TABLE "User" (
     "name" TEXT,
     "email" TEXT,
     "stripe_customer_id" TEXT,
+    "datev_number" INTEGER,
     "subscription_tier_id" TEXT NOT NULL,
     "is_banned" BOOLEAN NOT NULL DEFAULT false,
+    "is_disconnected" BOOLEAN NOT NULL DEFAULT false,
     "subscription_granted_by_admin" BOOLEAN NOT NULL DEFAULT false,
     "granted_subscription_id" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -42,6 +44,9 @@ CREATE UNIQUE INDEX "User_canva_uid_key" ON "User"("canva_uid");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "User_stripe_customer_id_key" ON "User"("stripe_customer_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_datev_number_key" ON "User"("datev_number");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Subscription_name_key" ON "Subscription"("name");
