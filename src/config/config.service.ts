@@ -50,7 +50,7 @@ export class ConfigService {
   get adminDashboardUrl(): string {
     return (
       this.nestConfigService.get<string>("ADMIN_DASHBOARD_URL") ||
-      "http://localhost:3001"
+      "http://localhost:3012"
     );
   }
 
